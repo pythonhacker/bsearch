@@ -13,6 +13,7 @@ SEARCH_QUERY=""
 META_KEY=""
 META_KEY_OPTION=0
 DATE_FROM_FILE=0
+INDEX_HIDDEN=0
 
 # Constants
 INDEX_FOLDER="${HOME}/.local/state/bsearch.db"
@@ -85,7 +86,8 @@ Indexing Options::
     -r ROOT     Directory to scan.
     -d          If enabled, picks the year up from the file name using the
                 regex YYYYMMDD like IMG-20160425-WA0001.jpg or 20221005_201653.jpg
-                than from image metadata. 
+                than from image metadata.
+    -a          Process hidden folders and files.
 
 Search Options::
     -s QUERY    Run in search mode, searching results for "query".
@@ -106,7 +108,7 @@ if [ $# -eq 0 ]; then
 fi
 
 # Parse arguments
-while getopts 't:r:s:l:mdh' opt; do
+while getopts 't:r:s:l:mdha' opt; do
     case $opt in
         t)
             FILE_TYPE="$OPTARG";
@@ -128,6 +130,9 @@ while getopts 't:r:s:l:mdh' opt; do
 		d)
 			printf "Enabling date detection from filename\n";
 			DATE_FROM_FILE=1;;
+		a)
+			printf "Enabling indexing of hidden folders & files\n";
+			INDEX_HIDDEN=1;;
         ?|h)
             usage;
             exit 1;;
@@ -293,7 +298,7 @@ perform_meta_search() {
 	local ext_term=""
 	for index in "${!search_terms[@]}"; do
 		local term="${search_terms[index]}"
-		if [[ "${term}" =~ ^"ext" ]]; then
+		if [[ "${term}" =~ ^"ext:" ]]; then
 			# Drop such terms and match them at end
 			# Only pick the very first term like this
 			ext_term="${term#*:}"			
@@ -486,7 +491,6 @@ extract_metadata() {
     local meta_keys=("$@")
     local total=0
 
-	local year_found=0
 	local skip_key=0
 	local orig_key=""
     while IFS='|' read -r key value; do
@@ -687,11 +691,23 @@ build_flist() {
         for ((i=1; i<${#extns[@]}; i++)); do
             find_args+=( -o -name "*.${extns[i]}" )
         done
-        find "$root" -name ".*" -prune -o \( -type f -o -type l \) ! -name '.*' \( "${find_args[@]}" \) -print0
+		if [[ $INDEX_HIDDEN -eq 1 ]]; then
+			find "$root" -name ".*" -o \( -type f -o -type l \) ! -name '.*' \( "${find_args[@]}" \) -print0
+		else
+			find "$root" -name ".*" -prune -o \( -type f -o -type l \) ! -name '.*' \( "${find_args[@]}" \) -print0
+		fi
     elif [[ -n "$extn" ]]; then
-        find "$root" -name ".*" -prune -o \( -type f -o -type l \) ! -name '.*' -name "*.${extn}" -print0
+		if [[ $INDEX_HIDDEN -eq 1 ]]; then		
+			find "$root" -name ".*" -o \( -type f -o -type l \) ! -name '.*' -name "*.${extn}" -print0
+		else
+			find "$root" -name ".*" -prune -o \( -type f -o -type l \) ! -name '.*' -name "*.${extn}" -print0
+		fi
     else
-        find "$root" -name ".*" -prune -o \( -type f -o -type l \) ! -name '.*' -print0
+		if [[ $INDEX_HIDDEN -eq 1 ]]; then				
+			find "$root" -name ".*" -o \( -type f -o -type l \) ! -name '.*' -print0
+		else
+			find "$root" -name ".*" -prune -o \( -type f -o -type l \) ! -name '.*' -print0
+		fi
     fi  |
         while IFS= read -r -d '' fpath; do
             printf '%s\n' "$fpath" >> "$paths_file"

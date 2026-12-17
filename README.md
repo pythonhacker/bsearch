@@ -65,7 +65,10 @@ When indexing, it gives a running count of the files.
 Note that the indexing is done only for file metadata — such as paths and file extension and document
 level metadata for PDF documents and Images. No actual content is ingested.
 
-Hidden folders and files are always skipped.
+By default, hidden folders and files are skipped. If you want to index hidden folders/files pass the `-a` option
+while indexing.
+
+
 
 For images, if you want to extract the year from the filename instead of the metadata — which maybe incorrect — you can pass the `-d` option. Note this works only if the filename captures the date like `IMG-20160425-WA0001.jpg` for example.
 
