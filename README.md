@@ -68,6 +68,26 @@ level metadata for PDF documents and Images. No actual content is ingested.
 By default, hidden folders and files are skipped. If you want to index hidden folders/files pass the `-a` option
 while indexing.
 
+For example,
+
+	$ ./bsearch -r .hidden
+	[2026-12-17 22:01:04] Running in indexing mode - Invoked on ".hidden"
+	[2026-12-17 22:01:04] Building list of files...
+	bsearch: error: no files were found, goodbye.
+
+Running with the `-a` flag, indexes the hidden folder.
+
+	$ ./bsearch -r .hidden/ -a
+	Enabling indexing of hidden folders & files
+	[2026-12-17 22:01:35] Running in indexing mode - Invoked on "y/.hidden/"
+	[2026-12-17 22:01:35] Building list of files...
+	[2026-12-17 22:01:35] Processed #10 files.
+	[2026-12-17 22:01:35] Creating indices...
+	[2026-12-17 22:01:35] Indexed #10 files...
+	[2026-12-17 22:01:35] Created 10 hash index entries.
+	[2026-12-17 22:01:35] Created 80 path index entries.
+	[2026-12-17 22:01:35] Created 0 meta index entries.
+	[2026-12-17 22:01:35] Created 90 total index entries.
 
 
 For images, if you want to extract the year from the filename instead of the metadata — which maybe incorrect — you can pass the `-d` option. Note this works only if the filename captures the date like `IMG-20160425-WA0001.jpg` for example.
