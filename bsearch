@@ -485,7 +485,10 @@ extract_metadata() {
     shift
     local meta_keys=("$@")
     local total=0
-    
+
+	local year_found=0
+	local skip_key=0
+	local orig_key=""
     while IFS='|' read -r key value; do
         # lowercase
         key="${key,,}"
@@ -500,6 +503,8 @@ extract_metadata() {
         if [[ -z "${value}" ]]; then
             continue
         fi
+		# By default don't skip any key
+		skip_key=0
         # echo "Looking at ${key}"                  
         for meta_key in "${meta_keys[@]}"; do
             # echo "Comparing \"${key}\" with \"${meta_key}\""
@@ -510,6 +515,7 @@ extract_metadata() {
                 # key substitutions - pdfs
 				case "${key}" in
 					"pdf version")
+						orig_key="${key}";						
 						key="version"
 						;;
 					"encrypted")
@@ -518,26 +524,34 @@ extract_metadata() {
 						value="${value%%(*}"
 						;;
 					"camera model name")
+						orig_key="${key}";						
 						key="camera"
 						;;
 					"file source")
+						orig_key="${key}";						
 						key="source"
 						;;
 					"image size")
+						orig_key="${key}";						
 						key="resolution"
 						;;
-					"creationdate"|"create date"|"file modification date/time")
+					"creationdate"|"date/time original"|"create date"|"file modification date/time")
+						# If year is calculated, don't do it again
+						orig_key="${key}";
 						key="year";
 						value=$(extract_year "${value}" "${fpath}");
 						;;
 					geolocation\ *)
+						orig_key="${key}";						
 						key="${key#geolocation }"
 						;;
 				esac
                 # echo "Store putting ${key} ${value} ${file_id}"
-                store_put_meta "${key}" "${value}" "${file_id}"
-                local ret=$?
-                ((total+=ret))
+				if [[ ${skip_key} -eq 0 ]]; then
+					store_put_meta "${key}" "${value}" "${file_id}"
+					local ret=$?
+					((total+=ret))
+				fi
             fi
         done
 	# Using this logic has a bug -- if values contain ":" like timestamps
@@ -569,7 +583,8 @@ extract_metaimage() {
 
     # echo "Extracting meta image for ${fpath}"
     # Fetch all metadata of interest
-    local meta_keys=("make" "camera model name" "image size" "orientation" "file source" "software" "create date" "file modification date/time")
+    local meta_keys=("make" "camera model name" "image size" "orientation" "file source" "software"
+					 "date/time original" "create date" "file modification date/time")
     extract_metadata "${fpath}" "${metadata}" "${meta_keys[@]}"
     local total=$?
 
